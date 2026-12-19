@@ -1,0 +1,352 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Global Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 't9713962@rg.moe.gov.sa';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 500));
+    }
+
+    function isNullableMetric(val) {
+      return val == null || (val is int && val >= 0 && val <= 1000000);
+    }
+
+    function isNullablePercent(val) {
+      return val == null || ((val is int || val is float) && val >= -100 && val <= 1000);
+    }
+
+    // --- Validation Blueprints ---
+    function isValidMetrics(m) {
+      return m is map
+        && m.keys().hasAll(['initiativesCount', 'activitiesCount', 'beneficiariesCount', 'digitalParticipationsCount', 'evidencesCount'])
+        && m.keys().hasOnly(['initiativesCount', 'activitiesCount', 'beneficiariesCount', 'digitalParticipationsCount', 'evidencesCount'])
+        && isNullableMetric(m.initiativesCount)
+        && isNullableMetric(m.activitiesCount)
+        && isNullableMetric(m.beneficiariesCount)
+        && isNullableMetric(m.digitalParticipationsCount)
+        && isNullableMetric(m.evidencesCount);
+    }
+
+    function isValidClosingReport(cr) {
+      return cr is map
+        && cr.keys().hasAll(['keyAchievements', 'expectedImpact', 'achievedImpact', 'challenges', 'recommendations', 'developmentOpportunities'])
+        && cr.keys().hasOnly(['keyAchievements', 'expectedImpact', 'achievedImpact', 'challenges', 'recommendations', 'developmentOpportunities'])
+        && isBoundedStringList(cr.keyAchievements, 15)
+        && cr.expectedImpact is string && cr.expectedImpact.size() <= 2000
+        && cr.achievedImpact is string && cr.achievedImpact.size() <= 2000
+        && isBoundedStringList(cr.challenges, 15)
+        && isBoundedStringList(cr.recommendations, 15)
+        && isBoundedStringList(cr.developmentOpportunities, 15);
+    }
+
+    function isValidProgramConfig(data) {
+      return data.keys().hasAll([
+          'isPublic', 'programTitle', 'programSlogan', 'schoolName', 'educationRegion',
+          'academicYear', 'coordinatorName', 'principalName', 'targetAudience',
+          'overview', 'vision', 'mission', 'generalObjectives', 'metrics',
+          'closingReport', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'isPublic', 'programTitle', 'programSlogan', 'schoolName', 'educationRegion',
+          'academicYear', 'coordinatorName', 'principalName', 'targetAudience',
+          'overview', 'vision', 'mission', 'generalObjectives', 'metrics',
+          'closingReport', 'updatedAt', 'updatedBy'
+        ])
+        && data.isPublic is bool
+        && data.programTitle is string && data.programTitle.size() >= 1 && data.programTitle.size() <= 160
+        && data.programSlogan is string && data.programSlogan.size() >= 1 && data.programSlogan.size() <= 120
+        && data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 120
+        && data.educationRegion is string && data.educationRegion.size() <= 120
+        && data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 40
+        && data.coordinatorName is string && data.coordinatorName.size() >= 1 && data.coordinatorName.size() <= 100
+        && data.principalName is string && data.principalName.size() <= 100
+        && data.targetAudience is string && data.targetAudience.size() >= 1 && data.targetAudience.size() <= 200
+        && data.overview is string && data.overview.size() <= 2000
+        && data.vision is string && data.vision.size() <= 1000
+        && data.mission is string && data.mission.size() <= 1000
+        && isBoundedStringList(data.generalObjectives, 15)
+        && isValidMetrics(data.metrics)
+        && isValidClosingReport(data.closingReport)
+        && data.updatedAt == request.time
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidTrack(data) {
+      return data.keys().hasAll([
+          'isPublic', 'order', 'slug', 'title', 'subtitle', 'description',
+          'objectives', 'topics', 'implementationMechanism', 'activities',
+          'platformUrl', 'platformStations', 'participationMethod',
+          'participationResultsSummary', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'isPublic', 'order', 'slug', 'title', 'subtitle', 'description',
+          'objectives', 'topics', 'implementationMechanism', 'activities',
+          'platformUrl', 'platformStations', 'participationMethod',
+          'participationResultsSummary', 'updatedAt', 'updatedBy'
+        ])
+        && data.isPublic is bool
+        && data.order is int && data.order >= 1 && data.order <= 50
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 64 && data.slug.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.subtitle is string && data.subtitle.size() <= 180
+        && data.description is string && data.description.size() <= 2000
+        && isBoundedStringList(data.objectives, 15)
+        && isBoundedStringList(data.topics, 15)
+        && data.implementationMechanism is string && data.implementationMechanism.size() <= 2000
+        && isBoundedStringList(data.activities, 20)
+        && data.platformUrl is string && data.platformUrl.size() <= 300
+        && isBoundedStringList(data.platformStations, 12)
+        && data.participationMethod is string && data.participationMethod.size() <= 1500
+        && data.participationResultsSummary is string && data.participationResultsSummary.size() <= 1500
+        && data.updatedAt == request.time
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidEvidence(data) {
+      return data.keys().hasAll([
+          'isPublic', 'title', 'description', 'trackId', 'mediaType',
+          'executionDate', 'externalUrl', 'fileId', 'fileName', 'mimeType',
+          'fileSize', 'chunkCount', 'thumbnailDataUrl', 'createdAt', 'updatedAt', 'createdBy'
+        ])
+        && data.keys().hasOnly([
+          'isPublic', 'title', 'description', 'trackId', 'mediaType',
+          'executionDate', 'externalUrl', 'fileId', 'fileName', 'mimeType',
+          'fileSize', 'chunkCount', 'thumbnailDataUrl', 'createdAt', 'updatedAt', 'createdBy'
+        ])
+        && data.isPublic is bool
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.description is string && data.description.size() <= 1500
+        && data.trackId is string && data.trackId.size() >= 1 && data.trackId.size() <= 64 && data.trackId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.mediaType in ['image', 'pdf', 'video', 'link']
+        && data.executionDate is string && data.executionDate.size() >= 1 && data.executionDate.size() <= 32
+        && data.externalUrl is string && data.externalUrl.size() <= 500
+        && data.fileId is string && data.fileId.size() <= 64 && (data.fileId.size() == 0 || data.fileId.matches('^[a-zA-Z0-9_\\-]+$'))
+        && data.fileName is string && data.fileName.size() <= 200
+        && data.mimeType is string && data.mimeType.size() <= 100
+        && data.fileSize is int && data.fileSize >= 0 && data.fileSize <= 10485760
+        && data.chunkCount is int && data.chunkCount >= 0 && data.chunkCount <= 20
+        && data.thumbnailDataUrl is string && data.thumbnailDataUrl.size() <= 70000
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128;
+    }
+
+    function isValidEvidenceFile(data) {
+      return data.keys().hasAll(['isPublic', 'evidenceId', 'fileName', 'mimeType', 'chunkCount', 'createdAt', 'createdBy'])
+        && data.keys().hasOnly(['isPublic', 'evidenceId', 'fileName', 'mimeType', 'chunkCount', 'createdAt', 'createdBy'])
+        && data.isPublic is bool
+        && data.evidenceId is string && data.evidenceId.size() >= 1 && data.evidenceId.size() <= 64 && data.evidenceId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200
+        && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 100
+        && data.chunkCount is int && data.chunkCount >= 1 && data.chunkCount <= 20
+        && data.createdAt == request.time
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 && data.createdBy == request.auth.uid;
+    }
+
+    function isValidEvidenceChunk(data) {
+      return data.keys().hasAll(['isPublic', 'index', 'data', 'createdAt', 'createdBy'])
+        && data.keys().hasOnly(['isPublic', 'index', 'data', 'createdAt', 'createdBy'])
+        && data.isPublic is bool
+        && data.index is int && data.index >= 0 && data.index <= 19
+        && data.data is string && data.data.size() >= 1 && data.data.size() <= 450000
+        && data.createdAt == request.time
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 && data.createdBy == request.auth.uid;
+    }
+
+    function isValidSiteAsset(data) {
+      return data.keys().hasAll(['isPublic', 'label', 'dataUrl', 'mimeType', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['isPublic', 'label', 'dataUrl', 'mimeType', 'updatedAt', 'updatedBy'])
+        && data.isPublic is bool
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 120
+        && data.dataUrl is string && data.dataUrl.size() >= 1 && data.dataUrl.size() <= 250000
+        && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 80
+        && data.updatedAt == request.time
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'addedBy', 'createdAt'])
+        && data.keys().hasOnly(['email', 'addedBy', 'createdAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 128 && data.addedBy == request.auth.uid
+        && data.createdAt == request.time;
+    }
+
+    function isValidImpactMeasurement(data) {
+      return data.keys().hasAll([
+          'isPublic', 'beforeAwarenessPercent', 'afterAwarenessPercent',
+          'beforeAwarenessLevel', 'afterAwarenessLevel', 'improvementPercent',
+          'impactResultsSummary', 'actualImpact', 'acquiredSkills',
+          'recommendations', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'isPublic', 'beforeAwarenessPercent', 'afterAwarenessPercent',
+          'beforeAwarenessLevel', 'afterAwarenessLevel', 'improvementPercent',
+          'impactResultsSummary', 'actualImpact', 'acquiredSkills',
+          'recommendations', 'updatedAt', 'updatedBy'
+        ])
+        && data.isPublic is bool
+        && isNullablePercent(data.beforeAwarenessPercent)
+        && isNullablePercent(data.afterAwarenessPercent)
+        && data.beforeAwarenessLevel is string && data.beforeAwarenessLevel.size() <= 1000
+        && data.afterAwarenessLevel is string && data.afterAwarenessLevel.size() <= 1000
+        && isNullablePercent(data.improvementPercent)
+        && data.impactResultsSummary is string && data.impactResultsSummary.size() <= 2000
+        && data.actualImpact is string && data.actualImpact.size() <= 2000
+        && isBoundedStringList(data.acquiredSkills, 15)
+        && isBoundedStringList(data.recommendations, 15)
+        && data.updatedAt == request.time
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 && data.updatedBy == request.auth.uid;
+    }
+
+    // --- Collection Rules ---
+
+    match /programConfig/{configId} {
+      allow get: if isValidId(configId) && (resource == null || existing().isPublic == true || isAdmin());
+      allow list: if resource.data.isPublic == true || isAdmin();
+      allow create: if isSignedIn() && isValidId(configId) && isValidProgramConfig(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidId(configId) && isValidProgramConfig(incoming()) && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'isPublic', 'programTitle', 'programSlogan', 'schoolName', 'educationRegion',
+          'academicYear', 'coordinatorName', 'principalName', 'targetAudience',
+          'overview', 'vision', 'mission', 'generalObjectives', 'metrics',
+          'closingReport', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isSignedIn() && isValidId(configId) && isAdmin();
+    }
+
+    match /tracks/{trackId} {
+      allow get: if isValidId(trackId) && (resource == null || existing().isPublic == true || isAdmin());
+      allow list: if resource.data.isPublic == true || isAdmin();
+      allow create: if isSignedIn() && isValidId(trackId) && isValidTrack(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidId(trackId) && isValidTrack(incoming()) && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'isPublic', 'order', 'slug', 'title', 'subtitle', 'description',
+          'objectives', 'topics', 'implementationMechanism', 'activities',
+          'platformUrl', 'platformStations', 'participationMethod',
+          'participationResultsSummary', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isSignedIn() && isValidId(trackId) && isAdmin();
+    }
+
+    match /evidences/{evidenceId} {
+      allow get: if isValidId(evidenceId) && (resource == null || existing().isPublic == true || isAdmin());
+      allow list: if resource.data.isPublic == true || isAdmin();
+      allow create: if isSignedIn() && isValidId(evidenceId)
+        && isValidEvidence(incoming())
+        && incoming().createdAt == request.time
+        && incoming().createdBy == request.auth.uid
+        && isAdmin();
+      allow update: if isSignedIn() && isValidId(evidenceId)
+        && isValidEvidence(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdBy == existing().createdBy
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'isPublic', 'title', 'description', 'trackId', 'mediaType',
+          'executionDate', 'externalUrl', 'fileId', 'fileName', 'mimeType',
+          'fileSize', 'chunkCount', 'thumbnailDataUrl', 'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && isValidId(evidenceId) && isAdmin();
+    }
+
+    match /evidenceFiles/{fileId} {
+      allow get: if isValidId(fileId) && (resource == null || existing().isPublic == true || isAdmin());
+      allow list: if resource.data.isPublic == true || isAdmin();
+      allow create: if isSignedIn() && isValidId(fileId) && isValidEvidenceFile(incoming()) && isAdmin();
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(fileId) && isAdmin();
+
+      match /chunks/{chunkId} {
+        allow get: if isValidId(fileId) && isValidId(chunkId)
+          && (
+            (exists(/databases/$(database)/documents/evidenceFiles/$(fileId))
+              && get(/databases/$(database)/documents/evidenceFiles/$(fileId)).data.isPublic == true
+              && (resource == null || existing().isPublic == true))
+            || isAdmin()
+          );
+        allow list: if isValidId(fileId)
+          && (
+            (exists(/databases/$(database)/documents/evidenceFiles/$(fileId))
+              && get(/databases/$(database)/documents/evidenceFiles/$(fileId)).data.isPublic == true
+              && resource.data.isPublic == true)
+            || isAdmin()
+          );
+        allow create: if isSignedIn() && isValidId(fileId) && isValidId(chunkId)
+          && isValidEvidenceChunk(incoming())
+          && isAdmin()
+          && exists(/databases/$(database)/documents/evidenceFiles/$(fileId));
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(fileId) && isValidId(chunkId) && isAdmin();
+      }
+    }
+
+    match /siteAssets/{assetId} {
+      allow get: if isValidId(assetId) && (resource == null || existing().isPublic == true || isAdmin());
+      allow list: if resource.data.isPublic == true || isAdmin();
+      allow create: if isSignedIn() && isValidId(assetId) && isValidSiteAsset(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidId(assetId) && isValidSiteAsset(incoming()) && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'isPublic', 'label', 'dataUrl', 'mimeType', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isSignedIn() && isValidId(assetId) && isAdmin();
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (isAdmin() || request.auth.uid == adminUid);
+      allow list: if isSignedIn() && isAdmin();
+      allow create: if isSignedIn() && isValidId(adminUid) && isValidAdminUser(incoming()) && isAdmin();
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(adminUid) && isAdmin();
+    }
+
+    match /impactMeasurement/{docId} {
+      allow get: if isValidId(docId) && (resource == null || existing().isPublic == true || isAdmin());
+      allow list: if resource.data.isPublic == true || isAdmin();
+      allow create: if isSignedIn() && isValidId(docId) && isValidImpactMeasurement(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidId(docId) && isValidImpactMeasurement(incoming()) && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'isPublic', 'beforeAwarenessPercent', 'afterAwarenessPercent',
+          'beforeAwarenessLevel', 'afterAwarenessLevel', 'improvementPercent',
+          'impactResultsSummary', 'actualImpact', 'acquiredSkills',
+          'recommendations', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isSignedIn() && isValidId(docId) && isAdmin();
+    }
+  }
+}

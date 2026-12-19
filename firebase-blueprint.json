@@ -1,0 +1,249 @@
+{
+  "entities": {
+    "ProgramConfig": {
+      "title": "ProgramConfig",
+      "description": "Official configuration, identity, KPI metrics, and closing report for the Digital Safety Program at Elementary School 396 in Riyadh.",
+      "type": "object",
+      "properties": {
+        "isPublic": { "type": "boolean", "description": "Marks document as publicly readable in the report." },
+        "programTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "programSlogan": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "schoolName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "educationRegion": { "type": "string", "maxLength": 120 },
+        "academicYear": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "coordinatorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "principalName": { "type": "string", "maxLength": 100 },
+        "targetAudience": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "overview": { "type": "string", "maxLength": 2000 },
+        "vision": { "type": "string", "maxLength": 1000 },
+        "mission": { "type": "string", "maxLength": 1000 },
+        "generalObjectives": { "type": "array", "description": "Up to 15 general program objectives." },
+        "metrics": { "type": "object", "description": "Manual KPI numbers (null when not yet entered)." },
+        "closingReport": { "type": "object", "description": "Final report achievements, impacts, challenges, recommendations, and opportunities." },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": [
+        "isPublic",
+        "programTitle",
+        "programSlogan",
+        "schoolName",
+        "educationRegion",
+        "academicYear",
+        "coordinatorName",
+        "principalName",
+        "targetAudience",
+        "overview",
+        "vision",
+        "mission",
+        "generalObjectives",
+        "metrics",
+        "closingReport",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "ProgramTrack": {
+      "title": "ProgramTrack",
+      "description": "One of the main tracks of the Digital Safety Program.",
+      "type": "object",
+      "properties": {
+        "isPublic": { "type": "boolean" },
+        "order": { "type": "integer" },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "subtitle": { "type": "string", "maxLength": 180 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "objectives": { "type": "array" },
+        "topics": { "type": "array" },
+        "implementationMechanism": { "type": "string", "maxLength": 2000 },
+        "activities": { "type": "array" },
+        "platformUrl": { "type": "string", "maxLength": 300 },
+        "platformStations": { "type": "array" },
+        "participationMethod": { "type": "string", "maxLength": 1500 },
+        "participationResultsSummary": { "type": "string", "maxLength": 1500 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": [
+        "isPublic",
+        "order",
+        "slug",
+        "title",
+        "subtitle",
+        "description",
+        "objectives",
+        "topics",
+        "implementationMechanism",
+        "activities",
+        "platformUrl",
+        "platformStations",
+        "participationMethod",
+        "participationResultsSummary",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "EvidenceItem": {
+      "title": "EvidenceItem",
+      "description": "Metadata record for a documented evidence item (image, PDF, video link, or external link).",
+      "type": "object",
+      "properties": {
+        "isPublic": { "type": "boolean" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "trackId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mediaType": { "type": "string", "enum": ["image", "pdf", "video", "link"] },
+        "executionDate": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "externalUrl": { "type": "string", "maxLength": 500 },
+        "fileId": { "type": "string", "maxLength": 64 },
+        "fileName": { "type": "string", "maxLength": 200 },
+        "mimeType": { "type": "string", "maxLength": 100 },
+        "fileSize": { "type": "integer" },
+        "chunkCount": { "type": "integer" },
+        "thumbnailDataUrl": { "type": "string", "maxLength": 70000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": [
+        "isPublic",
+        "title",
+        "description",
+        "trackId",
+        "mediaType",
+        "executionDate",
+        "externalUrl",
+        "fileId",
+        "fileName",
+        "mimeType",
+        "fileSize",
+        "chunkCount",
+        "thumbnailDataUrl",
+        "createdAt",
+        "updatedAt",
+        "createdBy"
+      ]
+    },
+    "EvidenceFile": {
+      "title": "EvidenceFile",
+      "description": "Parent manifest for a chunked uploaded image or PDF evidence file.",
+      "type": "object",
+      "properties": {
+        "isPublic": { "type": "boolean" },
+        "evidenceId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "mimeType": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "chunkCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["isPublic", "evidenceId", "fileName", "mimeType", "chunkCount", "createdAt", "createdBy"]
+    },
+    "EvidenceFileChunk": {
+      "title": "EvidenceFileChunk",
+      "description": "A single base64 chunk of an uploaded evidence file.",
+      "type": "object",
+      "properties": {
+        "isPublic": { "type": "boolean" },
+        "index": { "type": "integer" },
+        "data": { "type": "string", "minLength": 1, "maxLength": 450000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["isPublic", "index", "data", "createdAt", "createdBy"]
+    },
+    "SiteAsset": {
+      "title": "SiteAsset",
+      "description": "Official institutional logo uploaded by the program coordinator (Ministry of Education logo or School logo).",
+      "type": "object",
+      "properties": {
+        "isPublic": { "type": "boolean" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "dataUrl": { "type": "string", "minLength": 1, "maxLength": 250000 },
+        "mimeType": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["isPublic", "label", "dataUrl", "mimeType", "updatedAt", "updatedBy"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin user record isolated from public reads.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "addedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "addedBy", "createdAt"]
+    },
+    "ImpactMeasurement": {
+      "title": "ImpactMeasurement",
+      "description": "Manually authored combined impact measurement for all three Digital Safety Program tracks.",
+      "type": "object",
+      "properties": {
+        "isPublic": { "type": "boolean" },
+        "beforeAwarenessPercent": { "type": "integer", "description": "Nullable pre-program awareness percentage (0-100)." },
+        "afterAwarenessPercent": { "type": "integer", "description": "Nullable post-program awareness percentage (0-100)." },
+        "beforeAwarenessLevel": { "type": "string", "maxLength": 1000 },
+        "afterAwarenessLevel": { "type": "string", "maxLength": 1000 },
+        "improvementPercent": { "type": "integer", "description": "Nullable improvement percentage (-100 to 1000)." },
+        "impactResultsSummary": { "type": "string", "maxLength": 2000 },
+        "actualImpact": { "type": "string", "maxLength": 2000 },
+        "acquiredSkills": { "type": "array", "description": "Up to 15 acquired skills." },
+        "recommendations": { "type": "array", "description": "Up to 15 recommendations." },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": [
+        "isPublic",
+        "beforeAwarenessPercent",
+        "afterAwarenessPercent",
+        "beforeAwarenessLevel",
+        "afterAwarenessLevel",
+        "improvementPercent",
+        "impactResultsSummary",
+        "actualImpact",
+        "acquiredSkills",
+        "recommendations",
+        "updatedAt",
+        "updatedBy"
+      ]
+    }
+  },
+  "firestore": {
+    "/programConfig/{configId}": {
+      "schema": { "$ref": "#/entities/ProgramConfig" },
+      "description": "Stores the main program configuration, identity, KPI metrics, and closing report."
+    },
+    "/tracks/{trackId}": {
+      "schema": { "$ref": "#/entities/ProgramTrack" },
+      "description": "Stores the program tracks and their editable descriptions, topics, and activities."
+    },
+    "/evidences/{evidenceId}": {
+      "schema": { "$ref": "#/entities/EvidenceItem" },
+      "description": "Stores metadata for all documented program evidences."
+    },
+    "/evidenceFiles/{fileId}": {
+      "schema": { "$ref": "#/entities/EvidenceFile" },
+      "description": "Stores file manifests for uploaded image and PDF evidences."
+    },
+    "/evidenceFiles/{fileId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/EvidenceFileChunk" },
+      "description": "Stores base64 data chunks for uploaded evidence files."
+    },
+    "/siteAssets/{assetId}": {
+      "schema": { "$ref": "#/entities/SiteAsset" },
+      "description": "Stores official uploaded logos (Ministry of Education and School 396)."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Protected registry of authorized program administrators."
+    },
+    "/impactMeasurement/{docId}": {
+      "schema": { "$ref": "#/entities/ImpactMeasurement" },
+      "description": "Stores combined impact measurement data for all three program tracks."
+    }
+  }
+}
